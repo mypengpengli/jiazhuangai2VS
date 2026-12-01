@@ -2,7 +2,7 @@
 
 import { ReactNode } from 'react';
 import Link from 'next/link';
-import { BookOpenText, FolderTree, LayoutDashboard, MessageCircleMore, UsersRound } from 'lucide-react';
+import { BookOpenText, FolderTree, LayoutDashboard, Mail, MessageCircleMore, UsersRound } from 'lucide-react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 
 const adminLinks = [
@@ -11,6 +11,7 @@ const adminLinks = [
   { href: '/admin/categories', label: '分类', icon: FolderTree },
   { href: '/admin/comments', label: '评论', icon: MessageCircleMore },
   { href: '/admin/users', label: '用户', icon: UsersRound },
+  { href: '/admin/subscribers', label: '邮件订阅', icon: Mail },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
