@@ -12,6 +12,7 @@ interface ArticleFeedProps {
   initialPage: number;
   totalPages: number;
   totalItems: number;
+  refreshing?: boolean;
   query?: Record<string, string | undefined>;
   locale?: Locale;
 }
@@ -30,6 +31,7 @@ const ArticleFeed: React.FC<ArticleFeedProps> = ({
   initialPage,
   totalPages,
   totalItems,
+  refreshing = false,
   query = {},
   locale = 'zh-CN',
 }) => {
@@ -57,7 +59,7 @@ const ArticleFeed: React.FC<ArticleFeedProps> = ({
   const displayTotal = knownTotalItems || shownCount;
 
   const loadMore = async () => {
-    if (isLoadingMore || !hasMore) {
+    if (refreshing || isLoadingMore || !hasMore) {
       return;
     }
 
@@ -122,7 +124,7 @@ const ArticleFeed: React.FC<ArticleFeedProps> = ({
           <button
             type="button"
             onClick={loadMore}
-            disabled={isLoadingMore}
+            disabled={refreshing || isLoadingMore}
             className="min-h-11 rounded-control border border-sky-200 bg-white px-5 text-sm font-medium text-brand-strong shadow-sm transition hover:border-sky-300 hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoadingMore ? (en ? 'Loading...' : '加载中...') : (en ? 'Load More' : '加载更多')}

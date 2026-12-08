@@ -1,7 +1,8 @@
-export const runtime = 'edge';
+export const dynamic = 'force-static';
 
 import type { Metadata } from 'next';
 import HomePage from '@/components/pages/HomePage';
+import { getHomeArticles } from '@/lib/homeArticles';
 
 export const metadata: Metadata = {
   title: { absolute: 'Jiazhuang AI | AI News and Tools' },
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary', title: 'Jiazhuang AI | AI News and Tools', description: 'News on AI models, useful tools, and practical workflows.' },
 };
 
-export default function Page() {
-  return <HomePage locale="en" />;
+export default async function Page() {
+  const articles = await getHomeArticles('en', AbortSignal.timeout(10_000));
+  return <HomePage locale="en" initialArticles={articles} />;
 }

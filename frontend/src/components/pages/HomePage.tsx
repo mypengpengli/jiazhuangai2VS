@@ -1,45 +1,38 @@
+'use client';
+
 import Link from 'next/link';
 import { ArrowRight, Flame, FolderKanban, Newspaper } from 'lucide-react';
-import { Article } from '@/types/models';
+import { useEffect, useState } from 'react';
 import ArticleFeed from '@/components/ArticleFeed';
 import SearchBox from '@/components/SearchBox';
+import { getHomeArticles, type HomeArticles } from '@/lib/homeArticles';
 import { primaryNavigation } from '@/lib/navigation';
 import { articlePath, localizedPath, type Locale } from '@/lib/locale';
 
-const ARTICLE_PAGE_SIZE = 12;
-
-type ArticlesData = {
-  items: Article[];
-  currentPage: number;
-  totalPages: number;
-  totalItems: number;
-};
-
-const getArticles = async (params: string) => {
-  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:8787';
-  const response = await fetch(`${backendUrl}/api/articles?${params}`, { next: { revalidate: 60 } });
-  if (!response.ok) return null;
-  return response.json() as Promise<{ items?: Article[]; current_page?: number; total_pages?: number; total_items?: number }>;
-};
-
-const getArticlesData = async (locale: Locale): Promise<ArticlesData | null> => {
-  const data = await getArticles(`limit=${ARTICLE_PAGE_SIZE}&page=1&sortBy=display_date&orderDirection=desc&language=${locale}`);
-  if (!data) return null;
-  return { items: data.items || [], currentPage: data.current_page || 1, totalPages: data.total_pages || 1, totalItems: data.total_items || 0 };
-};
-
-const getHotArticles = async (locale: Locale) => {
-  const data = await getArticles(`limit=5&page=1&sortBy=view_count&orderDirection=desc&language=${locale}`);
-  return data?.items || [];
-};
-
-export default async function HomePage({ locale }: { locale: Locale }) {
+export default function HomePage({ locale, initialArticles }: { locale: Locale; initialArticles: HomeArticles }) {
   const en = locale === 'en';
-  const [articlesData, hotArticles] = await Promise.all([getArticlesData(locale), getHotArticles(locale)]);
+  const [{ latest, popular }, setArticles] = useState(initialArticles);
+  const [refreshing, setRefreshing] = useState(true);
 
-  if (!articlesData) {
-    return <div className="page-shell py-16 text-center text-sm text-rose-600">{en ? 'News is temporarily unavailable. Please try again.' : '资讯暂时无法加载，请稍后再试。'}</div>;
-  }
+  // Keep the static HTML useful while loading articles published since the build.
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10_000);
+    let mounted = true;
+    void getHomeArticles(locale, controller.signal).then((articles) => {
+      if (!mounted) return;
+      setArticles((current) => ({
+        latest: articles.latest ?? current.latest,
+        popular: articles.popular ?? current.popular,
+      }));
+      setRefreshing(false);
+    }).finally(() => window.clearTimeout(timeout));
+    return () => {
+      mounted = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [locale]);
 
   return (
     <div className="page-shell py-5 sm:py-7">
@@ -56,18 +49,24 @@ export default async function HomePage({ locale }: { locale: Locale }) {
         <section aria-labelledby="latest-heading">
           <div className="mb-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2"><Newspaper className="size-5 text-brand" /><h2 id="latest-heading" className="text-xl font-bold text-slate-900">{en ? 'Latest News' : '最新资讯'}</h2></div>
-            <span className="text-sm text-slate-400">{en ? `${articlesData.totalItems} articles` : `共 ${articlesData.totalItems} 篇`}</span>
+            {latest && <span className="text-sm text-slate-400">{en ? `${latest.totalItems} articles` : `共 ${latest.totalItems} 篇`}</span>}
           </div>
-          <ArticleFeed locale={locale} initialArticles={articlesData.items} initialPage={articlesData.currentPage} totalPages={articlesData.totalPages} totalItems={articlesData.totalItems} />
+          {latest ? (
+            <ArticleFeed locale={locale} initialArticles={latest.items} initialPage={latest.currentPage} totalPages={latest.totalPages} totalItems={latest.totalItems} refreshing={refreshing} />
+          ) : (
+            <p role="status" className="py-12 text-center text-sm text-slate-500">
+              {refreshing ? (en ? 'Loading news…' : '正在加载资讯…') : (en ? 'News is temporarily unavailable. Please try again.' : '资讯暂时无法加载，请稍后再试。')}
+            </p>
+          )}
         </section>
 
         <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <section className="surface-card p-4" aria-labelledby="hot-heading">
             <div className="mb-3 flex items-center gap-2"><Flame className="size-4 text-hot" /><h2 id="hot-heading" className="text-sm font-semibold text-slate-900">{en ? 'Popular Articles' : '热门文章'}</h2></div>
             <ol className="grid gap-1">
-              {hotArticles.map((article, index) => (
+              {popular?.map((article, index) => (
                 <li key={article.id}>
-                  <Link href={articlePath(article)} className="flex min-h-11 items-start gap-3 rounded-control px-1 py-1.5 transition hover:bg-slate-50">
+                  <Link href={articlePath(article)} prefetch={false} className="flex min-h-11 items-start gap-3 rounded-control px-1 py-1.5 transition hover:bg-slate-50">
                     <span className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${index < 3 ? 'bg-orange-100 text-hot' : 'bg-slate-100 text-slate-500'}`}>{index + 1}</span>
                     <span className="line-clamp-2 text-sm leading-5 text-slate-700">{article.title}</span>
                   </Link>

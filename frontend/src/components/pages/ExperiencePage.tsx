@@ -6,7 +6,8 @@ import { Article } from '@/types/models';
 import ExperienceDocTree from '@/components/ExperienceDocTree';
 import ExperienceMobileNavigator from '@/components/ExperienceMobileNavigator';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
-import { extractPlainText, prepareArticleHtml } from '@/lib/content';
+import { extractPlainText } from '@/lib/articleText';
+import { prepareArticleHtml } from '@/lib/content';
 import { buildExperienceDocTree, flattenExperienceDocTree } from '@/lib/experienceDocs';
 
 const EXPERIENCE_CATEGORY = 'site-experience';
@@ -31,7 +32,7 @@ export default async function ExperiencePage({ searchParams, locale }: Experienc
   const activeEntry = flattened.find((entry) => entry.article.slug === slug) || flattened[0] || null;
   const article = activeEntry?.article || null;
   const activePath = activeEntry?.path || [];
-  const prepared = article?.content_type === 'html' ? await prepareArticleHtml(article.content, article.title) : null;
+  const prepared = article?.content_type === 'html' ? prepareArticleHtml(article.content, article.title) : null;
 
   return <div className="page-shell py-5 sm:py-7"><div className="mb-4"><ExperienceMobileNavigator nodes={tree} activeId={article?.id} locale={locale} activePathIds={activePath.map((node) => node.id)} /></div><div className="grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)_220px]">
     <aside className="hidden lg:block lg:sticky lg:top-20 lg:self-start"><div className="surface-card p-4"><p className="text-sm font-semibold text-brand">{en ? "Documentation" : "文档中心"}</p><h1 className="mt-1 text-xl font-bold text-slate-950">{en ? "Field Notes" : "本站经验分享"}</h1><p className="mt-2 text-sm leading-6 text-slate-500">{en ? "Practical notes on tools, site development, and repeatable workflows." : "记录网站建设、工具使用和可以复用的内容工作流。"}</p><div className="mt-5"><ExperienceDocTree nodes={tree} activeId={article?.id} locale={locale} activePathIds={activePath.map((node) => node.id)} /></div></div></aside>

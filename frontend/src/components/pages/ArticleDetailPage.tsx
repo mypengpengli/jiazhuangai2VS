@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronRight, FolderOpen } from 'lucide-react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import CommentSection from '@/components/CommentSection';
-import MarkdownRenderer from '@/components/MarkdownRenderer';
+import ArticleBody from '@/components/ArticleBody';
 import ReadingProgress from '@/components/ReadingProgress';
 import ViewCounter from '@/components/ViewCounter';
-import { extractPlainText, normalizeMarkdownContent, prepareArticleHtml } from '@/lib/content';
+import { extractPlainText } from '@/lib/articleText';
 import { formatArticleDate } from '@/lib/formatters';
 import { resolveMediaUrl } from '@/lib/media';
 import { Article } from '@/types/models';
@@ -57,8 +57,6 @@ export default async function ArticleDetailPage({ params, locale }: ArticleDetai
   const homeHref = localizedPath('/', locale);
   const alternate = article.translations?.find((version) => version.language !== locale);
   const displayDate = article.display_date || article.created_at;
-  const preparedHtml = article.content_type === 'html' ? await prepareArticleHtml(article.content, article.title) : null;
-  const markdown = article.content_type === 'html' ? '' : normalizeMarkdownContent(article.content, article.title);
   const image = resolveMediaUrl(article.cover_image);
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -92,7 +90,7 @@ export default async function ArticleDetailPage({ params, locale }: ArticleDetai
         </header>
 
         {image && <img src={image} alt="" className="mt-7 aspect-[16/8] w-full rounded-panel border border-slate-200 object-cover" />}
-        {preparedHtml?.html ? <div className="content-prose mt-7" dangerouslySetInnerHTML={{ __html: preparedHtml.html }} /> : markdown ? <div className="content-prose mt-7"><MarkdownRenderer content={markdown} /></div> : <p className="mt-7 text-slate-500">{en ? 'No article content.' : '文章内容暂未填写。'}</p>}
+        {article.content ? <ArticleBody content={article.content} contentType={article.content_type} title={article.title} /> : <p className="mt-7 text-slate-500">{en ? 'No article content.' : '文章内容暂未填写。'}</p>}
 
         <footer className="mt-10 flex flex-wrap gap-3 border-t border-slate-200 pt-5">
           <Link href={homeHref} className="inline-flex min-h-11 items-center gap-2 rounded-control border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50"><ArrowLeft className="size-4" />{en ? 'Back to Home' : '返回首页'}</Link>

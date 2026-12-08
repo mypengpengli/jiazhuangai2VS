@@ -41,11 +41,11 @@ const ArticleCard = React.memo(({ article, locale }: { article: Article; locale:
           <span className="shrink-0 text-slate-400">{formatArticleTime(date)}</span>
         </div>
         <h3 className="mt-2 text-[1.02rem] font-semibold leading-6 text-slate-900 transition group-hover:text-brand-strong">
-          <Link href={articlePath(article)} className="outline-none">{article.title}</Link>
+          <Link href={articlePath(article)} prefetch={false} className="outline-none">{article.title}</Link>
         </h3>
         <div className="mt-auto flex min-h-9 items-end justify-between gap-3 pt-3 text-xs text-slate-400">
           <span className="inline-flex items-center gap-1"><Eye className="size-3.5" />{formatNumber(article.view_count)} {locale === 'en' ? 'views' : '次阅读'}</span>
-          <Link href={articlePath(article)} className="inline-flex min-h-9 items-center gap-1 font-medium text-brand transition hover:text-brand-strong">{locale === 'en' ? 'Read Article' : '阅读全文'}<ArrowRight className="size-3.5" /></Link>
+          <Link href={articlePath(article)} prefetch={false} className="inline-flex min-h-9 items-center gap-1 font-medium text-brand transition hover:text-brand-strong">{locale === 'en' ? 'Read Article' : '阅读全文'}<ArrowRight className="size-3.5" /></Link>
         </div>
       </div>
     </article>

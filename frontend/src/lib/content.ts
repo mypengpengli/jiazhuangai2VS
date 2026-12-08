@@ -4,6 +4,7 @@ import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
+import { removeUnsafeBlocks } from './articleText';
 
 export type DocumentHeading = {
   id: string;
@@ -38,22 +39,15 @@ const textFromNode = (node: HastNode): string => {
 };
 
 const normalizeTitle = (value: string) => value.replace(/\s+/g, ' ').trim();
-const removeUnsafeBlocks = (value: string) => value.replace(/<\s*(script|style|noscript)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '');
-
-export const extractPlainText = (value?: string | null) => removeUnsafeBlocks(value || '')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/[#*`>\-\[\]()!|]/g, ' ')
-  .replace(/\s+/g, ' ')
-  .trim();
 
 const createProcessor = () => unified().use(rehypeParse, { fragment: true }).use(rehypeSanitize, allowedSchema);
 
 const stringify = (tree: HastNode) => String(unified().use(rehypeStringify).stringify(tree as never));
 
-export const prepareArticleHtml = async (
+export const prepareArticleHtml = (
   html: string | null | undefined,
   articleTitle?: string
-): Promise<{ html: string; headings: DocumentHeading[] }> => {
+): { html: string; headings: DocumentHeading[] } => {
   if (!html) {
     return { html: '', headings: [] };
   }
@@ -63,14 +57,14 @@ export const prepareArticleHtml = async (
   // removes their tags, but not always the text nodes inside them.
   const safeSource = removeUnsafeBlocks(html);
   const parsedTree = processor.parse(safeSource);
-  const tree = await processor.run(parsedTree) as HastNode;
+  const tree = processor.runSync(parsedTree) as HastNode;
   const title = articleTitle ? normalizeTitle(articleTitle) : '';
   const slugger = new GithubSlugger();
   const headings: DocumentHeading[] = [];
   let duplicateTitleRemoved = false;
 
   visit(tree as never, 'element', (node: HastNode, index, parent: HastNode | undefined) => {
-    if (!node.tagName) {
+    if (node.tagName !== 'h1' && node.tagName !== 'h2' && node.tagName !== 'h3') {
       return;
     }
 
@@ -78,7 +72,7 @@ export const prepareArticleHtml = async (
     if (!duplicateTitleRemoved && node.tagName === 'h1' && title && text === title && parent?.children && index !== undefined) {
       parent.children.splice(index, 1);
       duplicateTitleRemoved = true;
-      return;
+      return index;
     }
 
     if (node.tagName === 'h2' || node.tagName === 'h3') {
