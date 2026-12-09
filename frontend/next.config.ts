@@ -11,7 +11,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   env: {
-    NEXT_PUBLIC_BACKEND_API_URL: process.env.NEXT_PUBLIC_BACKEND_API_URL || 'https://api.jiazhuangai.com',
+    NEXT_PUBLIC_BACKEND_API_URL: process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_BACKEND_API_URL
+      ? process.env.NEXT_PUBLIC_BACKEND_API_URL
+      : 'https://api.jiazhuangai.com',
     NEXT_PUBLIC_R2_PUBLIC_URL_PREFIX: 'https://pub-3dc6a89ae11b4f2bb35597920365df2d.r2.dev',
   },
   async headers() {

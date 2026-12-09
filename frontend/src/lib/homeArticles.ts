@@ -23,20 +23,27 @@ async function fetchArticleList(locale: Locale, limit: number, sortBy: string, s
   }
 }
 
+export async function getLatestHomeArticles(locale: Locale, signal: AbortSignal) {
+  const latest = await fetchArticleList(locale, 12, 'display_date', signal);
+  return latest ? {
+    items: latest.items ?? [],
+    currentPage: latest.current_page ?? 1,
+    totalPages: latest.total_pages ?? 1,
+    totalItems: latest.total_items ?? 0,
+  } : null;
+}
+
+export async function getPopularHomeArticles(locale: Locale, signal: AbortSignal) {
+  const popular = await fetchArticleList(locale, 5, 'view_count', signal);
+  return popular ? popular.items ?? [] : null;
+}
+
 export async function getHomeArticles(locale: Locale, signal: AbortSignal) {
   const [latest, popular] = await Promise.all([
-    fetchArticleList(locale, 12, 'display_date', signal),
-    fetchArticleList(locale, 5, 'view_count', signal),
+    getLatestHomeArticles(locale, signal),
+    getPopularHomeArticles(locale, signal),
   ]);
-  return {
-    latest: latest ? {
-      items: latest.items ?? [],
-      currentPage: latest.current_page ?? 1,
-      totalPages: latest.total_pages ?? 1,
-      totalItems: latest.total_items ?? 0,
-    } : null,
-    popular: popular ? popular.items ?? [] : null,
-  };
+  return { latest, popular };
 }
 
 export type HomeArticles = Awaited<ReturnType<typeof getHomeArticles>>;
