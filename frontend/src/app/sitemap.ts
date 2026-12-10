@@ -1,18 +1,22 @@
 import type { MetadataRoute } from 'next';
-import { articlePath, type Locale } from '@/lib/locale';
+import { articlePath, localizedPath, type Locale } from '@/lib/locale';
 
 type SitemapArticle = { slug: string; language?: Locale; updated_at?: string; display_date?: string | null };
 
 const siteUrl = 'https://jiazhuangai.com';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticRoutes: MetadataRoute.Sitemap = [
-    { url: siteUrl, lastModified: new Date(), changeFrequency: 'hourly', priority: 1, alternates: { languages: { 'zh-CN': siteUrl, en: `${siteUrl}/en` } } },
-    { url: `${siteUrl}/en`, changeFrequency: 'hourly', priority: 1, alternates: { languages: { 'zh-CN': siteUrl, en: `${siteUrl}/en` } } },
-    { url: `${siteUrl}/about`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${siteUrl}/experience`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${siteUrl}/tools`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.5 },
-  ];
+  const staticRoutes: MetadataRoute.Sitemap = [];
+  for (const [path, changeFrequency, priority] of [
+    ['/', 'hourly', 1], ['/about', 'monthly', 0.5], ['/experience', 'weekly', 0.7],
+  ] as const) {
+    const en = siteUrl + localizedPath(path, 'en');
+    const zh = siteUrl + localizedPath(path, 'zh-CN');
+    for (const url of [en, zh]) {
+      staticRoutes.push({ url, changeFrequency, priority, alternates: { languages: { en, 'zh-CN': zh, 'x-default': en } } });
+    }
+  }
+  staticRoutes.push({ url: `${siteUrl}/cn/tools`, changeFrequency: 'weekly', priority: 0.5 });
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:8787';
   try {
     const first = await fetch(`${backendUrl}/api/articles?limit=100&page=1&sortBy=updated_at&orderDirection=desc&language=all`, { next: { revalidate: 3600 } });

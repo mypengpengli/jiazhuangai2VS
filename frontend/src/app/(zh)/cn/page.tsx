@@ -1,11 +1,12 @@
 export const dynamic = 'force-static';
 
+import { localeAlternates } from '@/lib/locale';
 import type { Metadata } from 'next';
 import HomePage from '@/components/pages/HomePage';
 import { getHomeArticles } from '@/lib/homeArticles';
 
 export const metadata: Metadata = {
-  alternates: { canonical: '/', languages: { 'zh-CN': '/', en: '/en', 'x-default': '/' } },
+  alternates: localeAlternates('/', 'zh-CN'),
 };
 
 export default async function Page() {

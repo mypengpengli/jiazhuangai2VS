@@ -5,34 +5,37 @@ const CRAWLER_UA =
   /googlebot|mediapartners-google|adsbot-google|google-display-ads-bot|google-inspectiontool|google-agent|bingbot|baiduspider|yandexbot|duckduckbot|slurp/i;
 
 export function middleware(request: NextRequest) {
-  const userAgent = request.headers.get('user-agent') || '';
-  const acceptLanguage = request.headers.get('accept-language');
-  const saved = request.cookies.get(LANGUAGE_COOKIE)?.value;
-
-  // Serve root "/" directly to search/AdSense crawlers and requests without
-  // explicit language preference so domain verification never hits a 307 redirect.
-  if (CRAWLER_UA.test(userAgent) || (!saved && !acceptLanguage)) {
-    const response = NextResponse.next();
-    response.headers.set('Vary', 'Accept-Language, Cookie');
+  const destination = request.nextUrl.clone();
+  const path = destination.pathname;
+  if (path === '/en' || path.startsWith('/en/')) {
+    destination.pathname = path.slice(3) || '/';
+    const response = NextResponse.redirect(destination, 308);
+    if (destination.pathname === '/') {
+      // The old English homepage is an explicit choice, including on Chinese browsers.
+      response.cookies.set(LANGUAGE_COOKIE, 'en', { path: '/', sameSite: 'lax', secure: destination.protocol === 'https:' });
+      response.headers.set('Cache-Control', 'private, no-store');
+    }
     return response;
   }
 
+  if (path !== '/') {
+    // These legacy entry points only have a Chinese edition.
+    destination.pathname = `/cn${path}`;
+    return NextResponse.redirect(destination, 308);
+  }
+
+  const saved = request.cookies.get(LANGUAGE_COOKIE)?.value;
   const locale = saved === 'en' || saved === 'zh-CN'
     ? saved
-    : preferredLocale(acceptLanguage);
+    : preferredLocale(request.headers.get('accept-language'));
 
-  if (locale === 'en') {
-    const destination = request.nextUrl.clone();
-    destination.pathname = '/en';
-    const response = NextResponse.redirect(destination);
-    response.headers.set('Cache-Control', 'private, no-store');
-    response.headers.set('Vary', 'Accept-Language, Cookie');
-    return response;
-  }
-
-  const response = NextResponse.next();
-  response.headers.set('Vary', 'Accept-Language, Cookie');
+  destination.pathname = '/cn';
+  const response = locale === 'zh-CN' && !CRAWLER_UA.test(request.headers.get('user-agent') || '')
+    ? NextResponse.redirect(destination, 307)
+    : NextResponse.next();
+  response.headers.set('Cache-Control', 'private, no-store');
+  response.headers.set('Vary', 'Accept-Language, Cookie, User-Agent');
   return response;
 }
 
-export const config = { matcher: ['/'] };
+export const config = { matcher: ['/', '/en/:path*', '/tools', '/unsubscribe', '/categories', '/vip'] };

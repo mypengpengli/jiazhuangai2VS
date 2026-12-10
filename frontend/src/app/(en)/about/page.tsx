@@ -1,6 +1,7 @@
+import { localeAlternates } from '@/lib/locale';
 import { Mail } from 'lucide-react';
 
-export const metadata = { title: { absolute: 'About | Jiazhuang AI' }, alternates: { canonical: '/en/about', languages: { 'zh-CN': '/about', en: '/en/about' } } };
+export const metadata = { title: { absolute: 'About | Jiazhuang AI' }, alternates: localeAlternates('/about', 'en') };
 
 export default function Page() {
   return (

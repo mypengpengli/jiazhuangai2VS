@@ -13,7 +13,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const en = usePathname().startsWith('/en/');
+  const en = !usePathname().startsWith('/cn/');
   const locale = en ? 'en' : 'zh-CN';
   const { login } = useAuth();
 

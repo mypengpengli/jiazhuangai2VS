@@ -66,7 +66,7 @@ export default async function ArticleDetailPage({ params, locale }: ArticleDetai
     dateModified: article.updated_at || article.created_at,
     inLanguage: locale,
     mainEntityOfPage: `https://jiazhuangai.com${articlePath(article)}`,
-    author: { '@type': 'Organization', name: '加装AI助手', url: 'https://jiazhuangai.com/about' },
+    author: { '@type': 'Organization', name: '加装AI助手', url: `https://jiazhuangai.com${localizedPath('/about', locale)}` },
     publisher: { '@type': 'Organization', name: '加装AI助手', url: 'https://jiazhuangai.com' },
     ...(image ? { image: [image] } : {}),
   };

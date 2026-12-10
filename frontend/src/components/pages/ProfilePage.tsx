@@ -21,7 +21,7 @@ const backendUrl = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:
 export default function ProfilePage() {
   const { token, user, isLoading, logout, refreshUser } = useAuth();
   const router = useRouter();
-  const en = usePathname().startsWith('/en/');
+  const en = !usePathname().startsWith('/cn/');
   const locale = en ? 'en' : 'zh-CN';
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [displayName, setDisplayName] = useState('');

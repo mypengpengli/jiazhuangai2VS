@@ -17,7 +17,14 @@ export function preferredLocale(header: string | null): Locale {
 }
 
 export const localizedPath = (path: string, locale: Locale = 'zh-CN') =>
-  locale === 'en' ? (path === '/' ? '/en' : `/en${path}`) : path;
+  locale === 'en' ? path : (path === '/' ? '/cn' : `/cn${path}`);
+
+export function localeAlternates(path: string, locale: Locale) {
+  return {
+    canonical: localizedPath(path, locale),
+    languages: { en: path, 'zh-CN': localizedPath(path, 'zh-CN'), 'x-default': path },
+  };
+}
 
 export const articlePath = (article: { slug: string; language?: Locale }) =>
   localizedPath(`/articles/${encodeURIComponent(article.slug)}`, article.language);

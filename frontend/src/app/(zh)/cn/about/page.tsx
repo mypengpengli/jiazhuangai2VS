@@ -1,4 +1,7 @@
+import { localeAlternates } from '@/lib/locale';
 import { BookOpenCheck, Compass, Mail, Rocket, ScanSearch } from 'lucide-react';
+
+export const metadata = { alternates: localeAlternates('/about', 'zh-CN') };
 
 const principles = [
   { title: '前沿但不追热点', description: '优先解释真正影响使用方式、成本和工作流的变化。', icon: Compass },

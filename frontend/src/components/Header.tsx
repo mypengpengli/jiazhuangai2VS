@@ -19,7 +19,7 @@ const Header = ({ locale }: { locale: Locale }) => {
   const displayName = user?.display_name || user?.username || (isEnglish ? 'Profile' : '个人资料');
   const home = localizedPath('/', locale);
   const otherLocale = isEnglish ? 'zh-CN' : 'en';
-  const currentPath = isEnglish ? pathname.slice(3) || '/' : pathname;
+  const currentPath = pathname.replace(/^\/cn(?=\/|$)/, '') || '/';
   const listPath = currentPath === '/articles' ? `/articles${searchParams.size ? `?${searchParams}` : ''}` : '/';
   const switchHref = localizedPath(
     ['/experience', '/about', '/privacy', '/terms', '/login', '/register', '/profile'].includes(currentPath) ? currentPath : listPath,

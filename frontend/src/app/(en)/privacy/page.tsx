@@ -1,6 +1,7 @@
+import { localeAlternates } from '@/lib/locale';
 import Link from 'next/link';
 
-export const metadata = { title: { absolute: 'Privacy Policy | Jiazhuang AI' }, alternates: { canonical: '/en/privacy', languages: { 'zh-CN': '/privacy', en: '/en/privacy' } } };
+export const metadata = { title: { absolute: 'Privacy Policy | Jiazhuang AI' }, alternates: localeAlternates('/privacy', 'en') };
 
 export default function Page() {
   return (
@@ -20,7 +21,7 @@ export default function Page() {
           <h2>Contact</h2>
           <p>For privacy questions, contact <a href="mailto:306100898@qq.com">306100898@qq.com</a>.</p>
         </div>
-        <p className="mt-10 text-sm text-slate-500">By continuing to use the site you acknowledge this policy. See also the <Link href="/en/terms" className="text-brand hover:underline">Terms of Service</Link>.</p>
+        <p className="mt-10 text-sm text-slate-500">By continuing to use the site you acknowledge this policy. See also the <Link href="/terms" className="text-brand hover:underline">Terms of Service</Link>.</p>
       </div>
     </article>
   );
