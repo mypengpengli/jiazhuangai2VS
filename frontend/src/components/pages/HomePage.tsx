@@ -9,20 +9,19 @@ import { getLatestHomeArticles, getPopularHomeArticles, type HomeArticles } from
 import { primaryNavigation } from '@/lib/navigation';
 import { articlePath, localizedPath, type Locale } from '@/lib/locale';
 
-const REFRESH_INTERVAL_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 
 export default function HomePage({ locale, initialArticles }: { locale: Locale; initialArticles: HomeArticles }) {
   const en = locale === 'en';
   const [{ latest, version }, setLatest] = useState({ latest: initialArticles.latest, version: 0 });
   const [popular, setPopular] = useState(initialArticles.popular);
+  const [initialLoad, setInitialLoad] = useState(true);
   const [refreshing, setRefreshing] = useState(true);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const refreshNow = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const page = new AbortController();
-    let lastRefresh = 0;
     let pending = false;
 
     async function load<T>(fetchNews: (locale: Locale, signal: AbortSignal) => Promise<T>) {
@@ -38,15 +37,14 @@ export default function HomePage({ locale, initialArticles }: { locale: Locale; 
       }
     }
 
-    async function refreshLatest(force = false) {
-      if (pending || document.hidden || (!force && Date.now() - lastRefresh < REFRESH_INTERVAL_MS)) return;
+    async function refreshLatest() {
+      if (pending) return;
       pending = true;
       setRefreshing(true);
-      let next = await load(getLatestHomeArticles);
-      if (!next && !page.signal.aborted) next = await load(getLatestHomeArticles);
+      const next = await load(getLatestHomeArticles);
       if (page.signal.aborted) return;
       pending = false;
-      lastRefresh = next ? Date.now() : 0;
+      setInitialLoad(false);
       setRefreshing(false);
       setRefreshFailed(!next);
       if (!next) return;
@@ -61,24 +59,14 @@ export default function HomePage({ locale, initialArticles }: { locale: Locale; 
       });
     }
 
-    const refreshOnReturn = () => { void refreshLatest(); };
-    const refreshOnDemand = () => { void refreshLatest(true); };
-    refreshNow.current = refreshOnDemand;
+    refreshNow.current = refreshLatest;
     void refreshLatest();
     void load(getPopularHomeArticles).then((articles) => {
       if (!page.signal.aborted && articles) setPopular(articles);
     });
-    window.addEventListener('focus', refreshOnReturn);
-    window.addEventListener('pageshow', refreshOnReturn);
-    window.addEventListener('online', refreshOnDemand);
-    document.addEventListener('visibilitychange', refreshOnReturn);
     return () => {
       page.abort();
       refreshNow.current = null;
-      window.removeEventListener('focus', refreshOnReturn);
-      window.removeEventListener('pageshow', refreshOnReturn);
-      window.removeEventListener('online', refreshOnDemand);
-      document.removeEventListener('visibilitychange', refreshOnReturn);
     };
   }, [locale]);
 
@@ -98,7 +86,7 @@ export default function HomePage({ locale, initialArticles }: { locale: Locale; 
           <div className="mb-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2"><Newspaper className="size-5 text-brand" /><h2 id="latest-heading" className="text-xl font-bold text-slate-900">{en ? 'Latest News' : '最新资讯'}</h2></div>
             <div className="flex items-center gap-2">
-              {latest && <span className="text-sm text-slate-400">{en ? `${latest.totalItems} articles` : `共 ${latest.totalItems} 篇`}</span>}
+              {latest && <span className={`text-sm text-slate-400 ${initialLoad ? '[@media(scripting:enabled)]:hidden' : ''}`}>{en ? `${latest.totalItems} articles` : `共 ${latest.totalItems} 篇`}</span>}
               <button type="button" onClick={() => refreshNow.current?.()} disabled={refreshing} className="inline-flex min-h-10 items-center gap-1 rounded-control px-2 text-sm font-medium text-brand hover:bg-sky-50 disabled:opacity-60">
                 <RefreshCw aria-hidden="true" className={refreshing ? 'size-4 animate-spin' : 'size-4'} />
                 {en ? 'Refresh' : '刷新'}
@@ -110,8 +98,11 @@ export default function HomePage({ locale, initialArticles }: { locale: Locale; 
               {en ? 'Update unavailable. Showing previously loaded news.' : '资讯暂时无法更新，正在显示上次加载的内容。'}
             </p>
           )}
+          {latest && initialLoad && <p role="status" className="hidden py-12 text-center text-sm text-slate-500 [@media(scripting:enabled)]:block">{en ? 'Loading news…' : '正在加载资讯…'}</p>}
           {latest ? (
-            <ArticleFeed key={version} locale={locale} initialArticles={latest.items} initialPage={latest.currentPage} totalPages={latest.totalPages} totalItems={latest.totalItems} refreshing={refreshing} />
+            <div className={initialLoad ? '[@media(scripting:enabled)]:hidden' : undefined}>
+              <ArticleFeed key={version} locale={locale} initialArticles={latest.items} initialPage={latest.currentPage} totalPages={latest.totalPages} totalItems={latest.totalItems} refreshing={refreshing} />
+            </div>
           ) : (
             <p role="status" className="py-12 text-center text-sm text-slate-500">
               {refreshing ? (en ? 'Loading news…' : '正在加载资讯…') : (en ? 'News is temporarily unavailable. Please try again.' : '资讯暂时无法加载，请稍后再试。')}
