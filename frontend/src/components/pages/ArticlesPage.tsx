@@ -1,3 +1,8 @@
+'use client';
+
+import { useSearchParams } from 'next/navigation';
+import { useNewsQuery } from '@/lib/useNewsQuery';
+import NewsStatus from '@/components/NewsStatus';
 import Link from 'next/link';
 import { FolderSearch, Search } from 'lucide-react';
 import { redirect } from 'next/navigation';
@@ -32,22 +37,14 @@ const groupAliases: Record<string, string> = {
   'thyroid-basics': 's', music: 'voice', locksoft: 'soft', 'da-yu-yan-mo-xing': 'test',
 };
 
-export type ArticlesPageProps = {
-  searchParams: Promise<{ category?: string; categories?: string; search?: string }>;
-};
+export default function ArticlesPage({ locale }: { locale: Locale }) {
+  const searchParams = useSearchParams();
+  const params = {
+    category: searchParams.get('category') || undefined,
+    categories: searchParams.get('categories') || undefined,
+    search: searchParams.get('search') || undefined,
+  };
 
-const getArticles = async (query: Record<string, string | undefined>) => {
-  const params = new URLSearchParams({ limit: String(ARTICLE_PAGE_SIZE), page: '1', sortBy: 'display_date', orderDirection: 'desc' });
-  Object.entries(query).forEach(([key, value]) => { if (value) params.set(key, value); });
-  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:8787';
-  const response = await fetch(`${backendUrl}/api/articles?${params.toString()}`, { next: { revalidate: 60 } });
-  if (!response.ok) return null;
-  return response.json() as Promise<{ items?: Article[]; current_page?: number; total_pages?: number; total_items?: number }>;
-};
-
-export default async function ArticlesPage({ searchParams, locale }: ArticlesPageProps & { locale: Locale }) {
-  const params = await searchParams;
-  if (params.category === 'site-experience' || params.categories?.split(',').includes('site-experience')) redirect(localizedPath('/experience', locale));
 
   const en = locale === 'en';
   const categorySlugs = params.categories?.split(',').map((item) => item.trim()).filter(Boolean) || (params.category ? [params.category] : []);
@@ -58,9 +55,16 @@ export default async function ArticlesPage({ searchParams, locale }: ArticlesPag
   const title = search ? (en ? `Search: ${search}` : `搜索：${search}`) : en ? englishGroup?.[0] || 'All News' : categoryInfo?.name || '全部资讯';
   const description = search ? (en ? 'Articles matching your search' : '查看与关键词相关的文章结果') : en ? englishGroup?.[1] || 'Browse AI news by date' : categoryInfo?.description || '按时间浏览最新 AI 资讯';
   const query = { category: params.categories ? undefined : params.category, categories: params.categories, search };
-  const data = await getArticles({ ...query, language: locale });
-
-  if (!data) return <div className="page-shell py-16 text-center text-sm text-rose-600">{en ? 'Articles are temporarily unavailable.' : '文章列表暂时无法加载，请稍后再试。'}</div>;
+  const filters = new URLSearchParams({
+    limit: String(ARTICLE_PAGE_SIZE), page: '1', sortBy: 'display_date', orderDirection: 'desc', language: locale,
+  });
+  for (const [key, value] of Object.entries(query)) if (value) filters.set(key, value);
+  const notes = categorySlugs.includes('site-experience');
+  const { data, error, retry } = useNewsQuery<{
+    items: Article[]; current_page: number; total_pages: number; total_items: number;
+  }>(notes ? null : '?' + filters);
+  if (notes) redirect(localizedPath('/experience', locale));
+  if (!data) return <NewsStatus locale={locale} retry={error ? retry : undefined} />;
 
   const items = data.items || [];
   return (

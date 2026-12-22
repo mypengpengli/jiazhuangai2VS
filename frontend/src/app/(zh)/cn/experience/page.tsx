@@ -1,7 +1,8 @@
-export const runtime = 'edge';
+import { Suspense } from 'react';
+import NewsStatus from '@/components/NewsStatus';
 
-import ExperiencePage, { type ExperiencePageProps } from '@/components/pages/ExperiencePage';
+import ExperiencePage from '@/components/pages/ExperiencePage';
 
-export default function Page(props: ExperiencePageProps) {
-  return <ExperiencePage {...props} locale="zh-CN" />;
+export default function Page() {
+  return <Suspense fallback={<NewsStatus locale="zh-CN" />}><ExperiencePage locale="zh-CN" /></Suspense>;
 }

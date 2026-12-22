@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { copyFile, readFile, writeFile, mkdir, rename, appendFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { directRoutes } from './routes.mjs';
 
@@ -8,13 +9,28 @@ const worker = join(output, '_worker.js');
 const readJSON = async file => JSON.parse(await readFile(file, 'utf8'));
 const news = await readJSON('.news/index.json');
 
-execFileSync(process.execPath, ['node_modules/@cloudflare/next-on-pages/dist/index.js'], {
+// Run the same Vercel stage as next-on-pages, but don't let it embed
+// thousands of article prerenders in the Worker and its build report.
+await mkdir('.vercel', { recursive: true });
+if (!existsSync('.vercel/project.json')) {
+  await writeFile('.vercel/project.json', JSON.stringify({ projectId: '_', orgId: '_', settings: { framework: 'nextjs' } }));
+}
+execFileSync(process.execPath, ['node_modules/vercel/dist/vc.js', 'build'], {
   stdio: 'inherit', env: { ...process.env, NEWS_SNAPSHOT: '1' },
 });
+for (const prefix of ['', 'cn/']) {
+  const generated = join('.vercel/output/functions', prefix, 'edition');
+  if (existsSync(generated)) await rename(generated, join('.vercel/output', prefix ? 'zh-editions' : 'en-editions'));
+}
+execFileSync(process.execPath, ['node_modules/@cloudflare/next-on-pages/dist/index.js', '--skip-build'], { stdio: 'inherit' });
 
 // Keep the original Next routes for new slugs published between builds. Use
 // ordinary HTML navigation to snapshots, not the RSC payload of /edition/:id.
 const paths = [];
+await writeFile(join(output, 'news-version.json'), JSON.stringify({
+  count: news.length,
+  lastUpdate: news.reduce((max, item) => item.updated_at > max ? item.updated_at : max, ''),
+}));
 for (const prefix of ['', 'cn/']) await mkdir(join(output, prefix, 'articles'), { recursive: true });
 for (const { id, slug, language } of news) {
   if (!/^[\w-]+$/.test(slug)) continue;

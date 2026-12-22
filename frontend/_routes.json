@@ -11,6 +11,7 @@
     "/sitemap.xml",
     "/manifest.webmanifest",
     "/favicon.ico",
-    "/ads.txt"
+    "/ads.txt",
+    "/news-version.json"
   ]
 }

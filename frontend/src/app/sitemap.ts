@@ -17,6 +17,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
   staticRoutes.push({ url: `${siteUrl}/cn/tools`, changeFrequency: 'weekly', priority: 0.5 });
+  if (process.env.NEWS_SNAPSHOT) {
+    const { readFile } = await import('node:fs/promises');
+    const articles: SitemapArticle[] = JSON.parse(await readFile('.news/index.json', 'utf8'));
+    return [...staticRoutes, ...articles.map(article => ({
+      url: siteUrl + articlePath(article),
+      lastModified: article.updated_at || article.display_date || new Date(),
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    }))];
+  }
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:8787';
   try {
     const first = await fetch(`${backendUrl}/api/articles?limit=100&page=1&sortBy=updated_at&orderDirection=desc&language=all`, { next: { revalidate: 3600 } });
