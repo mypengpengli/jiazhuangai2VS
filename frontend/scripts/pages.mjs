@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFile, readFile, writeFile, mkdir, rename, appendFile } from 'node:fs/promises';
+import { copyFile, readFile, writeFile, mkdir, rename, appendFile, readdir, unlink } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { directRoutes } from './routes.mjs';
@@ -20,9 +20,20 @@ execFileSync(process.execPath, ['node_modules/vercel/dist/vc.js', 'build'], {
 });
 for (const prefix of ['', 'cn/']) {
   const generated = join('.vercel/output/functions', prefix, 'edition');
-  if (existsSync(generated)) await rename(generated, join('.vercel/output', prefix ? 'zh-editions' : 'en-editions'));
+  // Vercel can link unrelated routes (including / and /admin) to the
+  // first .func directory here. Only drop the disposable per-story links.
+  for (const entry of await readdir(generated, { withFileTypes: true })) {
+    if (entry.isSymbolicLink() && entry.name.endsWith('.func')) await unlink(join(generated, entry.name));
+  }
 }
 execFileSync(process.execPath, ['node_modules/@cloudflare/next-on-pages/dist/index.js', '--skip-build'], { stdio: 'inherit' });
+
+for (const page of ['index', 'admin', 'articles', 'cn', 'cn/articles', 'cn/experience']) {
+  if (!existsSync(join(output, page + '.html'))) {
+    console.error('Pages output:', (await readdir(output)).slice(0, 40));
+    throw new Error('Missing Pages output: ' + page);
+  }
+}
 
 // Keep the original Next routes for new slugs published between builds. Use
 // ordinary HTML navigation to snapshots, not the RSC payload of /edition/:id.
