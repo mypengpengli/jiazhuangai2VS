@@ -1,3 +1,9 @@
+export const maxSnapshots = 4000;
+
+export function shouldSnapshot(slug, position) {
+  return position < maxSnapshots && /^[\w-]{1,200}$/.test(slug);
+}
+
 // Pages accepts 100 rules total, including those reserved by next-on-pages.
 // Don't exclude the whole article namespace: brand new posts need live fallback.
 export function directRoutes(routes, paths) {

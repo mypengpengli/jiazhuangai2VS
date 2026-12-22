@@ -1,3 +1,4 @@
+import { publicNews } from './publicNews';
 import type { Article } from '@/types/models';
 import type { Locale } from './locale';
 
@@ -8,23 +9,19 @@ type ArticleListResponse = {
   total_items?: number;
 };
 
-const backendUrl = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:8787';
-
-async function fetchArticleList(locale: Locale, limit: number, sortBy: string, signal: AbortSignal) {
+async function fetchArticleList(locale: Locale, limit: number, sortBy: string, signal: AbortSignal, refresh = false) {
   const params = new URLSearchParams({
     limit: String(limit), page: '1', sortBy, orderDirection: 'desc', language: locale,
   });
   try {
-    const response = await fetch(`${backendUrl}/api/articles?${params}`, { signal });
-    if (!response.ok) return null;
-    return await response.json() as ArticleListResponse;
+    return await publicNews<ArticleListResponse>('?' + params, signal, refresh);
   } catch {
     return null;
   }
 }
 
-export async function getLatestHomeArticles(locale: Locale, signal: AbortSignal) {
-  const latest = await fetchArticleList(locale, 12, 'display_date', signal);
+export async function getLatestHomeArticles(locale: Locale, signal: AbortSignal, refresh = false) {
+  const latest = await fetchArticleList(locale, 12, 'display_date', signal, refresh);
   return latest ? {
     items: latest.items ?? [],
     currentPage: latest.current_page ?? 1,

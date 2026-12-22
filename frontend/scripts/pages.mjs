@@ -68,7 +68,16 @@ for (const { id, slug, language, snapshot } of news) {
 const routesFile = join(output, '_routes.json');
 const routes = directRoutes(await readJSON(routesFile), paths);
 await writeFile(routesFile, JSON.stringify(routes));
-await appendFile(join(output, '_headers'), '\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload\n  Content-Security-Policy: frame-ancestors \'self\' https://adsense.google.com https://*.google.com\n');
+await appendFile(join(output, '_headers'), `
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Content-Security-Policy: frame-ancestors 'self' https://adsense.google.com https://*.google.com
+/news-version.json
+  Cache-Control: no-store
+`);
 
 await rename(join(worker, 'index.js'), join(worker, 'next.js'));
 await writeFile(join(worker, 'index.js'), `import next from './next.js';
@@ -77,4 +86,7 @@ const snapshots = new Set(${JSON.stringify(paths)});
 export default { fetch: (req, env, ctx) => handle(req, env, ctx, snapshots, next) };
 `);
 await copyFile('scripts/articles.mjs', join(worker, 'articles.js'));
+const fileCount = (await readdir(output, { recursive: true, withFileTypes: true })).filter(entry => entry.isFile()).length;
+if (fileCount >= 19500) throw new Error('Pages file budget exhausted: ' + fileCount);
+console.log('Output file count including Worker modules:', fileCount);
 console.log('Published', paths.length, 'static news pages;', routes.exclude.length, 'direct asset rules.');

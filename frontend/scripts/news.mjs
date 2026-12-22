@@ -1,10 +1,10 @@
+import { maxSnapshots, shouldSnapshot } from './routes.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const api = 'https://api.jiazhuangai.com/api/articles';
 const directory = '.news';
 const limit = 60;
-const maxSnapshots = 4000;
 
 async function page(n) {
   const url = new URL(api);
@@ -55,7 +55,7 @@ async function snapshot() {
       throw new Error('Invalid news record: ' + article.id);
     }
     const { id, language, slug, updated_at, display_date } = article;
-    const snapshot = index.length < maxSnapshots && /^[\w-]+$/.test(slug) && slug.length <= 200;
+    const snapshot = shouldSnapshot(slug, index.length);
     index.push({ id, language, slug, updated_at, display_date, snapshot });
     if (!snapshot) continue;
     await writeFile(directory + '/' + id + '.json', JSON.stringify(article));
@@ -64,4 +64,10 @@ async function snapshot() {
   console.log('Exported ' + index.length + ' news articles.');
 }
 
-await snapshot();
+try {
+  await snapshot();
+} catch (error) {
+  if (error.message !== 'Feed changed during export. Retry the build.') throw error;
+  console.warn('News changed during the export, restarting once.');
+  await snapshot();
+}

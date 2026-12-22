@@ -36,11 +36,11 @@ export default function HomePage({ locale, initialArticles }: { locale: Locale; 
       }
     }
 
-    async function refreshLatest() {
+    async function refreshLatest(manual = false) {
       if (pending) return;
       pending = true;
       setRefreshing(true);
-      const next = await load(getLatestHomeArticles);
+      const next = await load((language, signal) => getLatestHomeArticles(language, signal, manual));
       if (page.signal.aborted) return;
       pending = false;
       setRefreshing(false);
@@ -57,7 +57,7 @@ export default function HomePage({ locale, initialArticles }: { locale: Locale; 
       });
     }
 
-    refreshNow.current = refreshLatest;
+    refreshNow.current = () => refreshLatest(true);
     void refreshLatest();
     void load(getPopularHomeArticles).then((articles) => {
       if (!page.signal.aborted && articles) setPopular(articles);
