@@ -1,6 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
+import { publicArticleFilter } from '@/lib/navigation';
 import { useNewsQuery } from '@/lib/useNewsQuery';
 import NewsStatus from '@/components/NewsStatus';
 import Link from 'next/link';
@@ -40,11 +41,9 @@ const groupAliases: Record<string, string> = {
 export default function ArticlesPage({ locale }: { locale: Locale }) {
   const searchParams = useSearchParams();
   const params = {
-    category: searchParams.get('category') || undefined,
-    categories: searchParams.get('categories') || undefined,
+    ...publicArticleFilter(searchParams),
     search: searchParams.get('search') || undefined,
   };
-
 
   const en = locale === 'en';
   const categorySlugs = params.categories?.split(',').map((item) => item.trim()).filter(Boolean) || (params.category ? [params.category] : []);
@@ -54,7 +53,7 @@ export default function ArticlesPage({ locale }: { locale: Locale }) {
   const search = params.search?.trim();
   const title = search ? (en ? `Search: ${search}` : `搜索：${search}`) : en ? englishGroup?.[0] || 'All News' : categoryInfo?.name || '全部资讯';
   const description = search ? (en ? 'Articles matching your search' : '查看与关键词相关的文章结果') : en ? englishGroup?.[1] || 'Browse AI news by date' : categoryInfo?.description || '按时间浏览最新 AI 资讯';
-  const query = { category: params.categories ? undefined : params.category, categories: params.categories, search };
+  const query = { category: params.category, categories: params.categories, search };
   const filters = new URLSearchParams({
     limit: String(ARTICLE_PAGE_SIZE), page: '1', sortBy: 'display_date', orderDirection: 'desc', language: locale,
   });

@@ -6,7 +6,7 @@ import { Languages, LogIn, LogOut, Menu, Rocket, Settings, Sparkles, UserRound, 
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { primaryNavigation } from '@/lib/navigation';
+import { primaryNavigation, publicArticleFilter } from '@/lib/navigation';
 import { localizedPath, type Locale } from '@/lib/locale';
 import LanguageLink from './LanguageLink';
 
@@ -28,12 +28,15 @@ const Header = ({ locale }: { locale: Locale }) => {
 
   useEffect(() => { setIsMounted(true); }, []);
 
+  const filter = publicArticleFilter(searchParams);
   const isActive = (href: string) => {
     if (href === home) return pathname === home;
     const [path, query] = href.split('?');
     if (pathname !== path) return false;
     if (!query) return true;
-    return Array.from(new URLSearchParams(query)).every(([key, value]) => searchParams.get(key) === value);
+    return Array.from(new URLSearchParams(query)).every(([key, value]) =>
+      (key === 'categories' ? filter.categories : searchParams.get(key)) === value
+    );
   };
 
   const accountLinks = (mobile = false) => {
