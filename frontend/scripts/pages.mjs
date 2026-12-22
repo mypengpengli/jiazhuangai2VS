@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFile, readFile, writeFile, mkdir, rename, appendFile, readdir, unlink } from 'node:fs/promises';
+import { copyFile, readFile, writeFile, mkdir, rename, appendFile, readdir, unlink, realpath, mkdtemp } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { directRoutes } from './routes.mjs';
@@ -18,13 +18,28 @@ if (!existsSync('.vercel/project.json')) {
 execFileSync(process.execPath, ['node_modules/vercel/dist/vc.js', 'build'], {
   stdio: 'inherit', env: { ...process.env, NEWS_SNAPSHOT: '1' },
 });
+// Vercel shares the same ISR function through links, sometimes targeting
+// /edition/[id].func. Preserve its config for regular prerendered pages.
+async function preservePrerenders(dir) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const file = join(dir, entry.name);
+    if (entry.isSymbolicLink() && entry.name.endsWith('.func')) {
+      const target = await realpath(file);
+      if (!target.includes('/edition/')) continue;
+      const config = await readFile(join(target, '.vc-config.json'));
+      await unlink(file);
+      await mkdir(file);
+      await writeFile(join(file, '.vc-config.json'), config);
+    } else if (entry.isDirectory() && !entry.name.endsWith('.func') && entry.name !== 'edition') {
+      await preservePrerenders(file);
+    }
+  }
+}
+await preservePrerenders('.vercel/output/functions');
+const staging = await mkdtemp('.vercel/editions-');
 for (const prefix of ['', 'cn/']) {
   const generated = join('.vercel/output/functions', prefix, 'edition');
-  // Vercel can link unrelated routes (including / and /admin) to the
-  // first .func directory here. Only drop the disposable per-story links.
-  for (const entry of await readdir(generated, { withFileTypes: true })) {
-    if (entry.isSymbolicLink() && entry.name.endsWith('.func')) await unlink(join(generated, entry.name));
-  }
+  if (existsSync(generated)) await rename(generated, join(staging, prefix ? 'zh' : 'en'));
 }
 execFileSync(process.execPath, ['node_modules/@cloudflare/next-on-pages/dist/index.js', '--skip-build'], { stdio: 'inherit' });
 
@@ -43,8 +58,8 @@ await writeFile(join(output, 'news-version.json'), JSON.stringify({
   lastUpdate: news.reduce((max, item) => item.updated_at > max ? item.updated_at : max, ''),
 }));
 for (const prefix of ['', 'cn/']) await mkdir(join(output, prefix, 'articles'), { recursive: true });
-for (const { id, slug, language } of news) {
-  if (!/^[\w-]+$/.test(slug)) continue;
+for (const { id, slug, language, snapshot } of news) {
+  if (!snapshot) continue;
   const prefix = language === 'en' ? '' : 'cn/';
   const route = '/' + prefix + 'articles/' + slug;
   await copyFile(join('.next/server/app', prefix, 'edition', id + '.html'), join(output, route + '.html'));

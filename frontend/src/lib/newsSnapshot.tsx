@@ -9,13 +9,13 @@ import { NewsArticle, newsMetadata } from '@/components/pages/ArticleDetailPage'
 const directory = join(process.cwd(), '.news');
 export type EditionProps = { params: Promise<{ id: string }> };
 
-export async function newsIndex(): Promise<Article[]> {
+export async function newsIndex(): Promise<(Pick<Article, 'id' | 'language'> & { snapshot: boolean })[]> {
   return JSON.parse(await readFile(join(directory, 'index.json'), 'utf8'));
 }
 
 export async function editionParams(locale: Locale) {
   if (!process.env.NEWS_SNAPSHOT) return [];
-  return (await newsIndex()).filter(a => a.language === locale && /^[\w-]+$/.test(a.slug))
+  return (await newsIndex()).filter(a => a.language === locale && a.snapshot)
     .map(a => ({ id: String(a.id) }));
 }
 

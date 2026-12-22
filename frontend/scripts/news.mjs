@@ -4,12 +4,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 const api = 'https://api.jiazhuangai.com/api/articles';
 const directory = '.news';
 const limit = 60;
+const maxSnapshots = 4000;
 
 async function page(n) {
   const url = new URL(api);
   url.search = new URLSearchParams({
     page: String(n), limit: String(limit), language: 'all',
-    includeContent: 'true', sortBy: 'display_date', orderDirection: 'desc',
+    includeContent: String((n - 1) * limit < maxSnapshots), sortBy: 'display_date', orderDirection: 'desc',
   });
   for (let attempt = 1; ; attempt++) {
     try {
@@ -54,7 +55,9 @@ async function snapshot() {
       throw new Error('Invalid news record: ' + article.id);
     }
     const { id, language, slug, updated_at, display_date } = article;
-    index.push({ id, language, slug, updated_at, display_date });
+    const snapshot = index.length < maxSnapshots && /^[\w-]+$/.test(slug) && slug.length <= 200;
+    index.push({ id, language, slug, updated_at, display_date, snapshot });
+    if (!snapshot) continue;
     await writeFile(directory + '/' + id + '.json', JSON.stringify(article));
   }
   await writeFile(directory + '/index.json', JSON.stringify(index));
