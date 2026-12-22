@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronRight, FolderOpen } from 'lucide-react';
@@ -17,12 +18,13 @@ export interface ArticleDetailPageProps {
   params: Promise<{ slug: string }>;
 }
 
-const getArticleData = async (slug: string): Promise<Article | null> => {
+const getArticleData = cache(async (slug: string): Promise<Article | null> => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:8787';
   const response = await fetch(`${backendUrl}/api/articles/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
-  if (response.status === 404 || !response.ok) return null;
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('News API returned ' + response.status);
   return response.json() as Promise<Article>;
-};
+});
 
 const extractDescription = (content?: string, maxLength = 155) => extractPlainText(content).slice(0, maxLength);
 
@@ -30,6 +32,10 @@ export async function articleMetadata({ params }: ArticleDetailPageProps): Promi
   const { slug } = await params;
   const article = await getArticleData(slug);
   if (!article) return { title: '文章未找到' };
+  return newsMetadata(article);
+}
+
+export function newsMetadata(article: Article): Metadata {
   const locale = article.language ?? 'zh-CN';
   const en = locale === 'en';
   const description = extractDescription(article.content) || (en ? 'AI news and practical guides from Jiazhuang AI.' : '加装AI助手的 AI 资讯与实践内容。');
@@ -51,6 +57,10 @@ export default async function ArticleDetailPage({ params, locale }: ArticleDetai
   if (!article) notFound();
   if ((article.language ?? 'zh-CN') !== locale) permanentRedirect(articlePath(article));
 
+  return <NewsArticle article={article} locale={locale} />;
+}
+
+export function NewsArticle({ article, locale, children }: { article: Article; locale: Locale; children?: React.ReactNode }) {
   const en = locale === 'en';
   const categoryName = categoryLabel(article.category, locale);
   const categoryHref = localizedPath(article.category?.slug ? `/articles?category=${encodeURIComponent(article.category.slug)}` : '/articles', locale);
@@ -90,7 +100,7 @@ export default async function ArticleDetailPage({ params, locale }: ArticleDetai
         </header>
 
         {image && <img src={image} alt="" className="mt-7 aspect-[16/8] w-full rounded-panel border border-slate-200 object-cover" />}
-        {article.content ? <ArticleBody content={article.content} contentType={article.content_type} title={article.title} /> : <p className="mt-7 text-slate-500">{en ? 'No article content.' : '文章内容暂未填写。'}</p>}
+        {children ?? (article.content ? <ArticleBody content={article.content} contentType={article.content_type} title={article.title} /> : <p className="mt-7 text-slate-500">{en ? 'No article content.' : '文章内容暂未填写。'}</p>)}
 
         <footer className="mt-10 flex flex-wrap gap-3 border-t border-slate-200 pt-5">
           <Link href={homeHref} className="inline-flex min-h-11 items-center gap-2 rounded-control border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50"><ArrowLeft className="size-4" />{en ? 'Back to Home' : '返回首页'}</Link>

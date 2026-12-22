@@ -15,7 +15,6 @@ export default function HomePage({ locale, initialArticles }: { locale: Locale; 
   const en = locale === 'en';
   const [{ latest, version }, setLatest] = useState({ latest: initialArticles.latest, version: 0 });
   const [popular, setPopular] = useState(initialArticles.popular);
-  const [initialLoad, setInitialLoad] = useState(true);
   const [refreshing, setRefreshing] = useState(true);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const refreshNow = useRef<(() => void) | null>(null);
@@ -44,7 +43,6 @@ export default function HomePage({ locale, initialArticles }: { locale: Locale; 
       const next = await load(getLatestHomeArticles);
       if (page.signal.aborted) return;
       pending = false;
-      setInitialLoad(false);
       setRefreshing(false);
       setRefreshFailed(!next);
       if (!next) return;
@@ -86,7 +84,7 @@ export default function HomePage({ locale, initialArticles }: { locale: Locale; 
           <div className="mb-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2"><Newspaper className="size-5 text-brand" /><h2 id="latest-heading" className="text-xl font-bold text-slate-900">{en ? 'Latest News' : '最新资讯'}</h2></div>
             <div className="flex items-center gap-2">
-              {latest && <span className={`text-sm text-slate-400 ${initialLoad ? '[@media(scripting:enabled)]:hidden' : ''}`}>{en ? `${latest.totalItems} articles` : `共 ${latest.totalItems} 篇`}</span>}
+              {latest && <span className="text-sm text-slate-400">{en ? `${latest.totalItems} articles` : `共 ${latest.totalItems} 篇`}</span>}
               <button type="button" onClick={() => refreshNow.current?.()} disabled={refreshing} className="inline-flex min-h-10 items-center gap-1 rounded-control px-2 text-sm font-medium text-brand hover:bg-sky-50 disabled:opacity-60">
                 <RefreshCw aria-hidden="true" className={refreshing ? 'size-4 animate-spin' : 'size-4'} />
                 {en ? 'Refresh' : '刷新'}
@@ -98,9 +96,8 @@ export default function HomePage({ locale, initialArticles }: { locale: Locale; 
               {en ? 'Update unavailable. Showing previously loaded news.' : '资讯暂时无法更新，正在显示上次加载的内容。'}
             </p>
           )}
-          {latest && initialLoad && <p role="status" className="hidden py-12 text-center text-sm text-slate-500 [@media(scripting:enabled)]:block">{en ? 'Loading news…' : '正在加载资讯…'}</p>}
           {latest ? (
-            <div className={initialLoad ? '[@media(scripting:enabled)]:hidden' : undefined}>
+            <div>
               <ArticleFeed key={version} locale={locale} initialArticles={latest.items} initialPage={latest.currentPage} totalPages={latest.totalPages} totalItems={latest.totalItems} refreshing={refreshing} />
             </div>
           ) : (
@@ -116,10 +113,10 @@ export default function HomePage({ locale, initialArticles }: { locale: Locale; 
             <ol className="grid gap-1">
               {popular?.map((article, index) => (
                 <li key={article.id}>
-                  <Link href={articlePath(article)} prefetch={false} className="flex min-h-11 items-start gap-3 rounded-control px-1 py-1.5 transition hover:bg-slate-50">
+                  <a href={articlePath(article)} className="flex min-h-11 items-start gap-3 rounded-control px-1 py-1.5 transition hover:bg-slate-50">
                     <span className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${index < 3 ? 'bg-orange-100 text-hot' : 'bg-slate-100 text-slate-500'}`}>{index + 1}</span>
                     <span className="line-clamp-2 text-sm leading-5 text-slate-700">{article.title}</span>
-                  </Link>
+                  </a>
                 </li>
               ))}
             </ol>

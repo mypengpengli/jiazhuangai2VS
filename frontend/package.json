@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
+    "pages:build": "node scripts/news.mjs && node scripts/pages.mjs",
     "start": "next start",
     "lint": "next lint"
   },
