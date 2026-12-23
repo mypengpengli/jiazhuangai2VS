@@ -47,6 +47,7 @@ test('refresh only posts the secret hook on changed news; fails closed', async (
   const http = async (url, init) => {
     if (init.method !== 'POST') return Response.json(previous);
     assert.equal(url, 'deploy');
+    assert.equal(init.redirect, 'manual');
     calls++;
     return new Response();
   };
@@ -58,4 +59,17 @@ test('refresh only posts the secret hook on changed news; fails closed', async (
   await assert.rejects(run(null));
   await assert.rejects(refresh({}, async () => new Response(null, { status: 503 })));
   assert.equal(calls, 3);
+});
+
+test('refresh rejects a redirect instead of following it or reporting a deployment', async () => {
+  const env = {
+    DEPLOY_HOOK: 'https://example.invalid/deploy',
+    DB: { prepare: () => ({ first: async () => ({ count: 2, lastUpdate: 'new' }) }) },
+  };
+  const http = async (url, init) => {
+    if (init.method !== 'POST') return Response.json({ count: 1, lastUpdate: 'old' });
+    assert.equal(init.redirect, 'manual');
+    return Response.redirect('https://example.invalid/other', 307);
+  };
+  await assert.rejects(refresh(env, http), /Deploy hook failed: 307/);
 });

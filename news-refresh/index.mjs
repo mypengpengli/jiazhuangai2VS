@@ -18,7 +18,9 @@ export async function refresh(env, request = fetch) {
   if (!current?.count) throw new Error('Empty news feed');
   if (current.count === previous.count && current.lastUpdate === previous.lastUpdate) return false;
 
-  const deploy = await request(env.DEPLOY_HOOK, { method: 'POST', redirect: 'error' });
+  // Some Workers runtimes reject redirect: 'error' before sending the POST.
+  // Never follow a redirect from the secret hook; 3xx fails the ok check.
+  const deploy = await request(env.DEPLOY_HOOK, { method: 'POST', redirect: 'manual' });
   if (!deploy.ok) throw new Error('Deploy hook failed: ' + deploy.status);
   return true;
 }
