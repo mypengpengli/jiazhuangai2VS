@@ -34,6 +34,8 @@ export const primaryNavigation = [
   { label: '本站经验分享', en: 'Field Notes', href: '/experience', icon: NotebookTabs },
 ];
 
+export const contactEmail = '306100898@qq.com';
+
 export const footerNavigation = [
   { label: 'AI 新鲜事', en: 'AI News', href: '/', icon: Lightbulb },
   ...primaryNavigation.slice(1),

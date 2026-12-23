@@ -22,7 +22,7 @@ const Header = ({ locale }: { locale: Locale }) => {
   const currentPath = pathname.replace(/^\/cn(?=\/|$)/, '') || '/';
   const listPath = currentPath === '/articles' ? `/articles${searchParams.size ? `?${searchParams}` : ''}` : '/';
   const switchHref = localizedPath(
-    ['/experience', '/about', '/privacy', '/terms', '/login', '/register', '/profile'].includes(currentPath) ? currentPath : listPath,
+    ['/experience', '/about', '/partnerships', '/privacy', '/terms', '/login', '/register', '/profile'].includes(currentPath) ? currentPath : listPath,
     otherLocale
   );
 

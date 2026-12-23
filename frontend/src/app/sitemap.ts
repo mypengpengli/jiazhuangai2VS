@@ -8,7 +8,7 @@ const siteUrl = 'https://jiazhuangai.com';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [];
   for (const [path, changeFrequency, priority] of [
-    ['/', 'hourly', 1], ['/about', 'monthly', 0.5], ['/experience', 'weekly', 0.7],
+    ['/', 'hourly', 1], ['/about', 'monthly', 0.5], ['/partnerships', 'monthly', 0.5], ['/experience', 'weekly', 0.7],
   ] as const) {
     const en = siteUrl + localizedPath(path, 'en');
     const zh = siteUrl + localizedPath(path, 'zh-CN');
