@@ -132,7 +132,7 @@ export default function HomePage({ locale, initialArticles }: { locale: Locale; 
           <section className="surface-card p-4">
             <p className="text-sm font-semibold text-slate-900">{en ? 'Field Notes' : '本站经验分享'}</p>
             <p className="mt-2 text-sm leading-6 text-slate-500">{en ? 'Notes on tools, workflows, and running the site.' : '记录工具实践、内容工作流和网站维护过程。'}</p>
-            <Link href={localizedPath('/experience', locale)} className="mt-3 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand transition hover:text-brand-strong">{en ? 'Open Field Notes' : '进入文档中心'}<ArrowRight className="size-4" /></Link>
+            <a href={localizedPath('/experience', locale)} className="mt-3 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand transition hover:text-brand-strong">{en ? 'Open Field Notes' : '进入文档中心'}<ArrowRight className="size-4" /></a>
           </section>
         </aside>
       </div>

@@ -79,8 +79,9 @@ const Header = ({ locale }: { locale: Locale }) => {
       {primaryNavigation.map(({ href: baseHref, icon: Icon, label, en }) => {
         const href = localizedPath(baseHref, locale);
         const active = isActive(href);
+        const NavLink = baseHref === '/experience' ? 'a' : Link;
         return (
-          <Link
+          <NavLink
             key={href}
             href={href}
             aria-current={active ? 'page' : undefined}
@@ -90,7 +91,7 @@ const Header = ({ locale }: { locale: Locale }) => {
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{isEnglish ? en : label}</span>
-          </Link>
+          </NavLink>
         );
       })}
     </div>

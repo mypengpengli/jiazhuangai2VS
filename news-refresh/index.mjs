@@ -1,10 +1,11 @@
 // This Worker has a Cron Trigger only. It never publishes or modifies articles.
 const versionURL = 'https://jiazhuangai.com/news-version.json';
 const versionSQL = `
-  SELECT COUNT(*) AS count, COALESCE(MAX(updated_at), '') AS lastUpdate
-  FROM articles
-  WHERE category_id IS NULL OR category_id NOT IN
-    (SELECT id FROM categories WHERE slug = 'site-experience')
+  SELECT COUNT(*) FILTER (WHERE c.slug IS NULL OR c.slug != 'site-experience') AS count,
+    COALESCE(MAX(a.updated_at) FILTER (WHERE c.slug IS NULL OR c.slug != 'site-experience'), '') AS lastUpdate,
+    COUNT(*) FILTER (WHERE c.slug = 'site-experience') AS experienceCount,
+    COALESCE(MAX(a.updated_at) FILTER (WHERE c.slug = 'site-experience'), '') AS experienceLastUpdate
+  FROM articles a LEFT JOIN categories c ON a.category_id = c.id
 `;
 
 export async function refresh(env, request = fetch) {
@@ -16,7 +17,9 @@ export async function refresh(env, request = fetch) {
   }
   const current = await env.DB.prepare(versionSQL).first();
   if (!current?.count) throw new Error('Empty news feed');
-  if (current.count === previous.count && current.lastUpdate === previous.lastUpdate) return false;
+  if (current.count === previous.count && current.lastUpdate === previous.lastUpdate &&
+      current.experienceCount === previous.experienceCount &&
+      current.experienceLastUpdate === previous.experienceLastUpdate) return false;
 
   // Some Workers runtimes reject redirect: 'error' before sending the POST.
   // Never follow a redirect from the secret hook; 3xx fails the ok check.

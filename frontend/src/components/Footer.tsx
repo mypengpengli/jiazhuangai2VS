@@ -23,7 +23,10 @@ const Footer = ({ locale }: { locale: Locale }) => (
       <div>
         <h2 className="text-sm font-semibold text-white">{locale === 'en' ? 'Explore' : '探索内容'}</h2>
         <nav className="mt-3 grid gap-2" aria-label={locale === 'en' ? 'Footer navigation' : '页脚导航'}>
-          {footerNavigation.map(({ href, label, en }) => <Link key={href} href={localizedPath(href, locale)} className="text-sm text-slate-400 transition hover:text-sky-300">{locale === 'en' ? en : label}</Link>)}
+          {footerNavigation.map(({ href, label, en }) => {
+            const NavLink = href === '/experience' ? 'a' : Link;
+            return <NavLink key={href} href={localizedPath(href, locale)} className="text-sm text-slate-400 transition hover:text-sky-300">{locale === 'en' ? en : label}</NavLink>;
+          })}
           <Link href={localizedPath('/about', locale)} className="text-sm text-slate-400 transition hover:text-sky-300">{locale === 'en' ? 'About' : '关于我们'}</Link>
         </nav>
       </div>

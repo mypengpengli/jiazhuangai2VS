@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { shouldSnapshot, directRoutes } from './routes.mjs';
 import { handle } from './articles.mjs';
 import { refresh } from '../../news-refresh/index.mjs';
+import { exportExperience } from './experience.mjs';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 test('a rolling window of 4000 articles fits the Pages route limits', () => {
   assert.ok(shouldSnapshot('new-post', 3999));
@@ -72,4 +76,48 @@ test('refresh rejects a redirect instead of following it or reporting a deployme
     return Response.redirect('https://example.invalid/other', 307);
   };
   await assert.rejects(refresh(env, http), /Deploy hook failed: 307/);
+});
+
+test('experience snapshots preserve parent, order, language and legacy empty slug', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'experience-snapshot-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const base = { category: { slug: 'site-experience' }, updated_at: '2026-12-24', display_date: '2026-12-24', content: '<p>Example</p>', title: 'Note' };
+  const parent = { ...base, id: 1, slug: 'old-note', language: 'zh-CN', sort_order: 1 };
+  const child = { ...base, id: 2, slug: '', language: 'zh-CN', parent_id: 1, sort_order: -1 };
+  const en = { ...base, id: 3, slug: 'old-note-en', language: 'en', translation_of: 1 };
+  await exportExperience(async n => ({ items: n === 1 ? [parent, child] : [en], total_items: 3, total_pages: 2 }), directory);
+  const read = async file => JSON.parse(await readFile(join(directory, file), 'utf8'));
+  const zh = await read('experience-data/zh-CN/index.json');
+  assert.equal(zh.items.length, 2);
+  assert.equal(zh.items[1].parent_id, 1);
+  assert.equal(zh.items[1].sort_order, -1);
+  assert.equal(zh.items[1].slug, '');
+  assert.equal('content' in zh.items[0], false);
+  assert.equal((await read('experience-data/zh-CN/2.json')).content, base.content);
+  assert.equal((await read('experience-data/en/3.json')).translations[0].slug, parent.slug);
+  const index = await read('experience-index.json');
+  assert.equal(index.length, 3);
+  assert.equal(index.find(a => a.id === 2).snapshot, false);
+  assert.equal((await read('1.json')).content, base.content);
+  await assert.rejects(exportExperience(async () => ({ items: [parent], total_items: 2, total_pages: 1 }), directory), /changed during export/);
+  const routes = directRoutes({ include: ['/*'], exclude: [] }, Array.from({ length: 200 }, (_, i) => '/articles/post-' + i), ['/experience-data/*', '/experience', '/cn/experience']);
+  assert.equal(routes.exclude.length, 99);
+  assert.ok(routes.exclude.includes('/experience-data/*'));
+  assert.ok(routes.exclude.includes('/experience'));
+  assert.ok(routes.exclude.includes('/cn/experience'));
+});
+
+test('experience edits, additions and deletion trigger the same refresh', async () => {
+  const previous = { count: 100, lastUpdate: '2026-12-21', experienceCount: 12, experienceLastUpdate: '2026-12-24' };
+  let posts = 0;
+  const run = state => refresh({ DEPLOY_HOOK: 'deploy', DB: { prepare: () => ({ first: async () => state }) } }, async (url, init) => {
+    if (init.method !== 'POST') return Response.json(previous);
+    posts++;
+    return new Response();
+  });
+  assert.equal(await run(previous), false);
+  assert.equal(await run({ ...previous, experienceCount: 13 }), true);
+  assert.equal(await run({ ...previous, experienceCount: 11 }), true);
+  assert.equal(await run({ ...previous, experienceLastUpdate: '2026-12-25' }), true);
+  assert.equal(posts, 3);
 });
