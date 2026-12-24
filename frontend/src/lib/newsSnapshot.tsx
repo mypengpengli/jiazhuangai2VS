@@ -10,7 +10,9 @@ const directory = join(process.cwd(), '.news');
 export type EditionProps = { params: Promise<{ id: string }> };
 
 export async function newsIndex(): Promise<(Pick<Article, 'id' | 'language'> & { snapshot: boolean })[]> {
-  return JSON.parse(await readFile(join(directory, 'index.json'), 'utf8'));
+  const [news, experience] = await Promise.all(['index.json', 'experience-index.json']
+    .map(async file => JSON.parse(await readFile(join(directory, file), 'utf8'))));
+  return [...news, ...experience];
 }
 
 export async function editionParams(locale: Locale) {

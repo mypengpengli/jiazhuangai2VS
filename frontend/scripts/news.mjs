@@ -1,4 +1,5 @@
 import { maxSnapshots, shouldSnapshot } from './routes.mjs';
+import { exportExperience } from './experience.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -6,18 +7,19 @@ const api = 'https://api.jiazhuangai.com/api/articles';
 const directory = '.news';
 const limit = 60;
 
-async function page(n) {
+async function page(n, experience = false) {
   const url = new URL(api);
   url.search = new URLSearchParams({
     page: String(n), limit: String(limit), language: 'all',
-    includeContent: String((n - 1) * limit < maxSnapshots), sortBy: 'display_date', orderDirection: 'desc',
+    includeContent: String(experience || (n - 1) * limit < maxSnapshots), sortBy: 'display_date', orderDirection: 'desc',
   });
+  if (experience) url.searchParams.set('category', 'site-experience');
   for (let attempt = 1; ; attempt++) {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(25000) });
       if (!response.ok) throw new Error('Article feed HTTP ' + response.status);
       const data = await response.json();
-      if (!Array.isArray(data.items) || data.current_page !== n || !data.total_items) {
+      if (!Array.isArray(data.items) || data.current_page !== n || !Number.isSafeInteger(data.total_items) || data.total_items < 0 || (!experience && !data.total_items)) {
         throw new Error('Incomplete feed on page ' + n);
       }
       return data;
@@ -71,3 +73,5 @@ try {
   console.warn('News changed during the export, restarting once.');
   await snapshot();
 }
+
+await exportExperience(n => page(n, true), directory);

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFile, readFile, writeFile, mkdir, rename, appendFile, readdir, unlink, realpath, mkdtemp } from 'node:fs/promises';
+import { copyFile, cp, readFile, writeFile, mkdir, rename, appendFile, readdir, unlink, realpath, mkdtemp } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { directRoutes } from './routes.mjs';
@@ -8,6 +8,7 @@ const output = '.vercel/output/static';
 const worker = join(output, '_worker.js');
 const readJSON = async file => JSON.parse(await readFile(file, 'utf8'));
 const news = await readJSON('.news/index.json');
+const experience = await readJSON('.news/experience-index.json');
 
 // Run the same Vercel stage as next-on-pages, but don't let it embed
 // thousands of article prerenders in the Worker and its build report.
@@ -56,9 +57,12 @@ const paths = [];
 await writeFile(join(output, 'news-version.json'), JSON.stringify({
   count: news.length,
   lastUpdate: news.reduce((max, item) => item.updated_at > max ? item.updated_at : max, ''),
+  experienceCount: experience.length,
+  experienceLastUpdate: experience.reduce((max, item) => item.updated_at > max ? item.updated_at : max, ''),
 }));
 for (const prefix of ['', 'cn/']) await mkdir(join(output, prefix, 'articles'), { recursive: true });
-for (const { id, slug, language, snapshot } of news) {
+await cp('.news/experience-data', join(output, 'experience-data'), { recursive: true });
+for (const { id, slug, language, snapshot } of [...news, ...experience]) {
   if (!snapshot) continue;
   const prefix = language === 'en' ? '' : 'cn/';
   const route = '/' + prefix + 'articles/' + slug;
@@ -66,7 +70,7 @@ for (const { id, slug, language, snapshot } of news) {
   paths.push(route);
 }
 const routesFile = join(output, '_routes.json');
-const routes = directRoutes(await readJSON(routesFile), paths);
+const routes = directRoutes(await readJSON(routesFile), paths, ['/experience-data/*', '/experience', '/cn/experience']);
 await writeFile(routesFile, JSON.stringify(routes));
 await appendFile(join(output, '_headers'), `
 /*
@@ -77,6 +81,8 @@ await appendFile(join(output, '_headers'), `
   Content-Security-Policy: frame-ancestors 'self' https://adsense.google.com https://*.google.com
 /news-version.json
   Cache-Control: no-store
+/experience-data/*
+  Cache-Control: public, max-age=0, must-revalidate
 `);
 
 await rename(join(worker, 'index.js'), join(worker, 'next.js'));

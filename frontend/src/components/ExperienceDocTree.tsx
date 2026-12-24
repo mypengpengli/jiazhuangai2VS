@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { ChevronDown, ChevronRight, FileText, FolderTree, Minus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -27,9 +26,9 @@ export default function ExperienceDocTree({ nodes, activeId, activePathIds = [],
     return <li key={node.id}>
       <div className="flex min-w-0 items-center gap-1" style={{ paddingLeft: `${depth * 0.75}rem` }}>
         {hasChildren ? <button type="button" onClick={() => setExpandedIds((current) => { const next = new Set(current); if (next.has(node.id)) next.delete(node.id); else next.add(node.id); return next; })} className="flex size-7 shrink-0 items-center justify-center rounded text-slate-500 transition hover:bg-slate-100" aria-label={`${en ? (expanded ? 'Collapse' : 'Expand') : (expanded ? '收起' : '展开')} ${node.title}`} aria-expanded={expanded}>{expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</button> : <span className="flex size-7 shrink-0 items-center justify-center text-slate-300"><Minus className="size-3" /></span>}
-        <Link href={localizedPath(`/experience?slug=${encodeURIComponent(node.slug)}`, locale)} className={`min-w-0 flex-1 rounded-control px-2 py-2 text-sm transition ${active ? 'bg-sky-50 font-medium text-brand-strong ring-1 ring-sky-200' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+        <a href={localizedPath(`/experience?slug=${encodeURIComponent(node.slug)}`, locale)} className={`min-w-0 flex-1 rounded-control px-2 py-2 text-sm transition ${active ? 'bg-sky-50 font-medium text-brand-strong ring-1 ring-sky-200' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
           <span className="flex items-start gap-2"><FileText className="mt-0.5 size-3.5 shrink-0" /><span className="min-w-0"><span className="block truncate">{node.title}</span>{!compact && <span className="mt-0.5 block text-xs text-slate-400">{formatShortDate(node.display_date || node.created_at)}</span>}</span></span>
-        </Link>
+        </a>
       </div>
       {hasChildren && expanded && <ul className="mt-0.5">{node.children.map((child) => renderNode(child, depth + 1))}</ul>}
     </li>;
